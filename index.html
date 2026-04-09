@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TAMM — Seller Dashboard Regression Checklist</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#1a1a1a;padding:24px 16px;max-width:860px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:8px}
+.top h1{font-size:18px;font-weight:600;color:#1a1a1a}
+.top-meta{font-size:12px;color:#888}
+.save-badge{font-size:11px;padding:3px 10px;border-radius:10px;background:#d1fae5;color:#065f46;display:none}
+.save-badge.show{display:inline-block}
+.progress-wrap{display:flex;align-items:center;gap:10px;margin-bottom:1rem}
+.progress-bar-bg{flex:1;height:8px;background:#e5e5e5;border-radius:4px;overflow:hidden}
+.progress-bar-fill{height:100%;background:#1D9E75;border-radius:4px;transition:width .4s}
+.progress-label{font-size:13px;color:#555;min-width:56px;text-align:right}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:1.25rem}
+.stat{background:#fff;border-radius:10px;padding:12px 14px;border:1px solid #e8e8e8}
+.stat-label{font-size:11px;color:#888;margin-bottom:4px}
+.stat-val{font-size:22px;font-weight:600;color:#1a1a1a}
+.stat-val.green{color:#0F6E56}
+.stat-val.red{color:#b91c1c}
+.controls{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap;align-items:center}
+select{font-size:12px;padding:6px 10px;border-radius:7px;border:1px solid #ccc;background:#fff;color:#1a1a1a;cursor:pointer}
+button{font-size:12px;padding:6px 12px;border-radius:7px;border:1px solid #ccc;background:#fff;color:#1a1a1a;cursor:pointer;transition:background .15s}
+button:hover{background:#f0f0f0}
+button.danger{border-color:#fca5a5;color:#b91c1c}
+button.danger:hover{background:#fee2e2}
+.section{margin-bottom:10px;border:1px solid #e5e5e5;border-radius:12px;overflow:hidden;background:#fff}
+.section-header{display:flex;align-items:center;gap:10px;padding:11px 16px;background:#fafafa;cursor:pointer;user-select:none;border-bottom:1px solid transparent}
+.section-header:hover{background:#f3f3f3}
+.section-header.open{border-bottom:1px solid #e5e5e5}
+.sec-title{font-size:13px;font-weight:600;color:#1a1a1a;flex:1}
+.sec-prog{width:80px;height:4px;background:#e5e5e5;border-radius:2px;overflow:hidden}
+.sec-prog-fill{height:100%;background:#1D9E75;border-radius:2px;transition:width .3s}
+.sec-badge{font-size:11px;padding:2px 9px;border-radius:10px;background:#e8f0fe;color:#1a56db;min-width:42px;text-align:center}
+.sec-badge.done{background:#d1fae5;color:#065f46}
+.sec-badge.warn{background:#fef3c7;color:#92400e}
+.chevron{font-size:10px;color:#aaa;transition:transform .2s;margin-left:2px}
+.chevron.open{transform:rotate(90deg)}
+.items{display:none;padding:4px 0 8px}
+.items.open{display:block}
+.group-label{font-size:11px;font-weight:600;color:#aaa;padding:10px 16px 4px;text-transform:uppercase;letter-spacing:.06em}
+.item{display:flex;align-items:flex-start;gap:10px;padding:7px 16px;cursor:pointer;transition:background .1s}
+.item:hover{background:#f9f9f9}
+.item input[type=checkbox]{margin-top:2px;flex-shrink:0;cursor:pointer;width:15px;height:15px;accent-color:#1D9E75}
+.item-text{font-size:13px;color:#1a1a1a;line-height:1.55;flex:1}
+.item-text.checked{color:#bbb;text-decoration:line-through}
+.tag{display:inline-block;font-size:10px;padding:1px 7px;border-radius:8px;margin-left:6px;vertical-align:middle}
+.tag-ui{background:#e8f0fe;color:#1a56db}
+.tag-fn{background:#d1fae5;color:#065f46}
+.tag-cr{background:#fee2e2;color:#991b1b}
+.empty{text-align:center;padding:32px;color:#aaa;font-size:13px}
+footer{text-align:center;font-size:11px;color:#ccc;margin-top:24px}
+@media(max-width:500px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>Seller Dashboard — Regression Checklist</h1>
+  <span class="save-badge" id="save-badge">Progress saved</span>
+</div>
+<p style="font-size:12px;color:#888;margin-bottom:16px">TAMM &nbsp;·&nbsp; New design regression &nbsp;·&nbsp; Progress auto-saved in your browser</p>
+
+<div class="progress-wrap">
+  <div class="progress-bar-bg"><div class="progress-bar-fill" id="prog-fill" style="width:0%"></div></div>
+  <span class="progress-label" id="prog-label">0 / 0</span>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-label">Total checks</div><div class="stat-val" id="s-total">0</div></div>
+  <div class="stat"><div class="stat-label">Passed</div><div class="stat-val green" id="s-pass">0</div></div>
+  <div class="stat"><div class="stat-label">Remaining</div><div class="stat-val" id="s-rem">0</div></div>
+  <div class="stat"><div class="stat-label">Progress</div><div class="stat-val" id="s-pct">0%</div></div>
+</div>
+
+<div class="controls">
+  <select id="filter-sel" onchange="applyFilter()">
+    <option value="all">All checks</option>
+    <option value="ui">UI only</option>
+    <option value="fn">Functional only</option>
+    <option value="cr">Critical only</option>
+    <option value="unchecked">Remaining only</option>
+  </select>
+  <button onclick="expandAll()">Expand all</button>
+  <button onclick="collapseAll()">Collapse all</button>
+  <button class="danger" onclick="confirmReset()">Reset progress</button>
+</div>
+
+<div id="checklist"></div>
+<footer>Progress is saved locally in your browser · TAMM Product &amp; QA Team</footer>
+
+<script>
+const STORAGE_KEY = 'tamm_regression_v1';
+
+const DATA = [
+  {id:'overview',title:'Overview',items:[
+    {g:'UI',t:'All 5 KPI cards render correctly: Net Sales, Total Orders, Total Visits, Conversion Rate, Average Order Value',tp:'ui'},
+    {g:'UI',t:'KPI card values display in correct format (SAR for monetary, % for rates)',tp:'ui'},
+    {g:'UI',t:'Date filter renders correctly — single day and multi-day range selector visible',tp:'ui'},
+    {g:'UI',t:'RTL layout is correct in Arabic mode',tp:'ui,cr'},
+    {g:'Functional',t:'Single day selection updates all 5 KPI charts correctly',tp:'fn'},
+    {g:'Functional',t:'Multi-day range selection updates all 5 KPI charts correctly',tp:'fn'},
+    {g:'Functional',t:'Empty state renders gracefully when no data exists',tp:'fn'},
+    {g:'Functional',t:'Switching Arabic ↔ English updates all chart labels and KPI titles',tp:'fn,cr'},
+  ]},
+  {id:'products',title:'Products',items:[
+    {g:'UI',t:'Product list renders with correct columns (name, price, status, stock)',tp:'ui'},
+    {g:'UI',t:'Category list renders correctly alongside product list',tp:'ui'},
+    {g:'UI',t:'Product form: all required fields clearly marked (Name, Photos, Price, Quantity, Weight)',tp:'ui'},
+    {g:'UI',t:'Photo upload area renders with drag-and-drop zone',tp:'ui'},
+    {g:'UI',t:'Character counter visible on Name field (max 100) and Short Description (max 150)',tp:'ui'},
+    {g:'UI',t:'Rich text editor renders with toolbar for Long Description',tp:'ui'},
+    {g:'UI',t:'SKU/Barcode fields hidden by default, shown only when toggle is ON',tp:'ui'},
+    {g:'UI',t:'Collect Sales Tax toggle visually disabled when ZATCA not connected',tp:'ui,cr'},
+    {g:'UI',t:'Variants table renders with Photo, Qty, Weight, Selling Price columns per variant',tp:'ui'},
+    {g:'UI',t:'"More details" button visible per variant row',tp:'ui'},
+    {g:'Functional',t:'Creating a product with required fields only saves successfully',tp:'fn,cr'},
+    {g:'Functional',t:'Name field accepts Arabic, English, and mixed input without errors',tp:'fn,cr'},
+    {g:'Functional',t:'Name field blocks input beyond 100 characters',tp:'fn'},
+    {g:'Functional',t:'Uploading more than 10 photos is blocked with a validation message',tp:'fn,cr'},
+    {g:'Functional',t:'Photo drag-and-drop works on initial upload',tp:'fn'},
+    {g:'Functional',t:'Photo reordering updates the cover photo to first position',tp:'fn,cr'},
+    {g:'Functional',t:'Weight field rejects values with more than 1 decimal place',tp:'fn'},
+    {g:'Functional',t:'Display Price must be > Selling Price — validation error shown if not',tp:'fn,cr'},
+    {g:'Functional',t:'Collect Sales Tax disabled when ZATCA not connected, enabled when connected',tp:'fn,cr'},
+    {g:'Functional',t:'Adding an option hides top-level Price/Quantity/Weight fields',tp:'fn,cr'},
+    {g:'Functional',t:'Values in Price/Qty/Weight entered before adding options are pre-filled into all variants',tp:'fn,cr'},
+    {g:'Functional',t:'Max 3 options enforced — UI blocks adding a 4th with an error message',tp:'fn,cr'},
+    {g:'Functional',t:'Predefined options are read-only — edit/delete controls hidden',tp:'fn,cr'},
+    {g:'Functional',t:'Custom option name duplicating a predefined option shows validation error',tp:'fn'},
+    {g:'Functional',t:'Custom option variants require both Arabic and English name to save',tp:'fn,cr'},
+    {g:'Functional',t:'"More details" modal opens per variant showing SKU, Barcode, FBT Qty, Display Price',tp:'fn'},
+    {g:'Functional',t:'Hashtags limited to 30 — adding more is blocked',tp:'fn'},
+    {g:'Functional',t:'Previously added hashtags appear as suggestions on field focus',tp:'fn'},
+    {g:'Functional',t:'Inactive product is not visible on the storefront',tp:'fn,cr'},
+    {g:'Functional',t:'Editing a product with options pre-populates all options and variants correctly',tp:'fn,cr'},
+  ]},
+  {id:'orders',title:'Orders',items:[
+    {g:'UI',t:'Orders list renders with correct columns (order #, customer, status, date, total)',tp:'ui'},
+    {g:'UI',t:'Order status badges use correct colors per status',tp:'ui'},
+    {g:'UI',t:'Fulfillment type visually distinguishable (Self / FBT / MBT)',tp:'ui'},
+    {g:'UI',t:'Cancel order button visible only when status = NEW or AWAITING PICKUP',tp:'ui,cr'},
+    {g:'Functional',t:'All storefront orders appear correctly in the list',tp:'fn,cr'},
+    {g:'Functional',t:'Seller can create a manual order and a cart link is generated',tp:'fn'},
+    {g:'Functional',t:'Single ship generates a shipping label successfully',tp:'fn,cr'},
+    {g:'Functional',t:'Multi-ship generates labels for all selected orders',tp:'fn'},
+    {g:'Functional',t:'Cancel + refund works when status = NEW',tp:'fn,cr'},
+    {g:'Functional',t:'Cancel + refund works when status = AWAITING PICKUP',tp:'fn,cr'},
+    {g:'Functional',t:'Cancel button NOT available when status = SHIPPED or DELIVERED',tp:'fn,cr'},
+    {g:'Functional',t:'Order status updates correctly via SMSA webhook (PU→SHIPPED, DL→DELIVERED, RTS→RETURNED)',tp:'fn,cr'},
+    {g:'Functional',t:'"Returning" status does not appear anywhere — only "Returned" exists',tp:'fn,cr'},
+    {g:'Functional',t:'FBT orders show warehouse fulfillment status correctly',tp:'fn'},
+    {g:'Functional',t:'MBT orders show print + fulfillment status correctly',tp:'fn'},
+  ]},
+  {id:'finances',title:'Finances',items:[
+    {g:'UI',t:'Pending Balance and Available Balance widgets render with correct labels',tp:'ui'},
+    {g:'UI',t:'Payout status badges render correctly (Scheduled, Settled, Failed, Retried)',tp:'ui'},
+    {g:'UI',t:'Invoice line items visible: Payment Fees, Shipping, FBT Fees, MBT Fees, VAT 15%, Total',tp:'ui,cr'},
+    {g:'Functional',t:'Pending Balance reflects only unshipped orders (NEW or AWAITING PICKUP)',tp:'fn,cr'},
+    {g:'Functional',t:'Available Balance reflects shipped orders paid 96+ hours ago only',tp:'fn,cr'},
+    {g:'Functional',t:'No payout created if Available Balance is below 100 SAR',tp:'fn,cr'},
+    {g:'Functional',t:'Checkout blocked on storefront when Available Balance reaches -500 SAR',tp:'fn,cr'},
+    {g:'Functional',t:'Payout lifecycle: Scheduled → Settled on Lean approval',tp:'fn,cr'},
+    {g:'Functional',t:'Payout lifecycle: Scheduled → Failed on Lean rejection',tp:'fn,cr'},
+    {g:'Functional',t:'Failed payout can be retried and updates to Retried status',tp:'fn'},
+    {g:'Functional',t:'Monthly invoice is downloadable',tp:'fn'},
+    {g:'Functional',t:'Invoice covers orders SHIPPED in previous month (not created)',tp:'fn,cr'},
+    {g:'Functional',t:'Cross-month order: created Month A, shipped Month B → appears in Month B invoice only',tp:'fn,cr'},
+    {g:'Functional',t:'Tamara payment fees appear in invoice UI',tp:'fn,cr'},
+    {g:'Functional',t:'Invoice amounts match payout amounts — no new deductions',tp:'fn,cr'},
+    {g:'Functional',t:'RTS fee deducted correctly (Self = shipping fee, FBT = FBT fee)',tp:'fn,cr'},
+  ]},
+  {id:'customers',title:'Customers',items:[
+    {g:'UI',t:'Customer list renders with name, phone, and email columns',tp:'ui'},
+    {g:'UI',t:'Create customer form visible with all fields',tp:'ui'},
+    {g:'UI',t:'Default address visually indicated in multi-address list',tp:'ui'},
+    {g:'Functional',t:'Creating customer with Name + Phone only saves successfully',tp:'fn,cr'},
+    {g:'Functional',t:'Email field is optional — form submits without it',tp:'fn'},
+    {g:'Functional',t:'Multiple addresses can be added per customer',tp:'fn'},
+    {g:'Functional',t:'Setting an address as default updates correctly',tp:'fn,cr'},
+    {g:'Functional',t:'Default address is used for shipping in new orders',tp:'fn,cr'},
+    {g:'Functional',t:'Editing and deleting a customer works correctly',tp:'fn'},
+  ]},
+  {id:'discounts',title:'Discounts',items:[
+    {g:'UI',t:'Discount list renders with code, type, status, and date columns',tp:'ui'},
+    {g:'UI',t:'Create discount form shows percent and fixed value type options',tp:'ui'},
+    {g:'UI',t:'Active/Paused status badge renders correctly',tp:'ui'},
+    {g:'Functional',t:'Percent discount applies proportionally at line-item level',tp:'fn,cr'},
+    {g:'Functional',t:'Fixed discount converts to effective % and applies proportionally by item value',tp:'fn,cr'},
+    {g:'Functional',t:'Product-scoped discount does not apply to other products',tp:'fn,cr'},
+    {g:'Functional',t:'Category-scoped discount does not apply to other categories',tp:'fn,cr'},
+    {g:'Functional',t:'Discount with no scope applies to all products',tp:'fn,cr'},
+    {g:'Functional',t:'Discount past end date is automatically inactive',tp:'fn,cr'},
+    {g:'Functional',t:'Minimum purchase value is enforced at checkout',tp:'fn,cr'},
+    {g:'Functional',t:'Pausing a discount prevents it being applied at checkout',tp:'fn,cr'},
+  ]},
+  {id:'storedesign',title:'Store Design',items:[
+    {g:'UI',t:'Preview, Customize, and Create Page buttons visible and styled correctly',tp:'ui'},
+    {g:'UI',t:'Web and mobile view screenshots of storefront render correctly',tp:'ui'},
+    {g:'Functional',t:'Preview button redirects to the live storefront URL',tp:'fn,cr'},
+    {g:'Functional',t:'Customize button redirects to the Site Builder',tp:'fn,cr'},
+    {g:'Functional',t:'Custom pages created here appear in the storefront navigation',tp:'fn'},
+  ]},
+  {id:'tammservices',title:'TAMM Services',items:[
+    {g:'UI — MBT',t:'"Our Catalog" and "Your Designs" tabs render correctly',tp:'ui'},
+    {g:'UI — MBT',t:'Catalog items list with price breakdown visible',tp:'ui'},
+    {g:'UI — FBT',t:'"Shipped by TAMM" widget renders and shows last 24h orders',tp:'ui'},
+    {g:'UI — FBT',t:'Inventory table renders with Total, Available, Reserved Quantity columns',tp:'ui'},
+    {g:'Functional — MBT',t:'Seller can save a design without creating a product',tp:'fn'},
+    {g:'Functional — MBT',t:'Seller can create a product directly from a design',tp:'fn,cr'},
+    {g:'Functional — MBT',t:'One design linked to one product only — second product creation blocked',tp:'fn,cr'},
+    {g:'Functional — MBT',t:'Deleting the linked product frees the design for re-use',tp:'fn,cr'},
+    {g:'Functional — MBT',t:'MBT order triggers a print job on placement',tp:'fn,cr'},
+    {g:'Functional — FBT',t:'Seller can send products to TAMM warehouse',tp:'fn,cr'},
+    {g:'Functional — FBT',t:'Partial FBT (split stock) tracked correctly',tp:'fn,cr'},
+    {g:'Functional — FBT',t:'Reserved Quantity increases when an FBT order is placed',tp:'fn,cr'},
+    {g:'Functional — FBT',t:'Available Quantity decreases after FBT order is shipped',tp:'fn,cr'},
+  ]},
+  {id:'settings',title:'Settings',items:[
+    {g:'UI — General',t:'All Store Details, Account Info, and Location fields render correctly',tp:'ui'},
+    {g:'UI — Domain',t:'TAMM Domain and Custom Domain fields render correctly',tp:'ui'},
+    {g:'UI — Payment',t:'All 5 payment methods listed: Visa, Mastercard, Mada, Tamara, Apple Pay',tp:'ui'},
+    {g:'UI — Shipping',t:'Shipping method fields and weight tier configuration render correctly',tp:'ui'},
+    {g:'UI — Users',t:'User list, invite button, and role dropdown render correctly',tp:'ui'},
+    {g:'UI — VAT',t:'ZATCA Direct Connection toggle visible',tp:'ui'},
+    {g:'Functional — General',t:'Dashboard language switch AR ↔ EN works across all pages',tp:'fn,cr'},
+    {g:'Functional — General',t:'Multiple locations can be added; default used for shipping',tp:'fn,cr'},
+    {g:'Functional — Shipping',t:'Shipping cost config for first 15 KG and additional weight saves correctly',tp:'fn,cr'},
+    {g:'Functional — Shipping',t:'Configured costs are reflected at checkout for buyers',tp:'fn,cr'},
+    {g:'Functional — Users',t:'Invited user can access dashboard with assigned role',tp:'fn,cr'},
+    {g:'Functional — Users',t:'Role permissions restrict access to correct sections',tp:'fn,cr'},
+    {g:'Functional — VAT',t:'Connecting ZATCA enables Collect Sales Tax toggle on products',tp:'fn,cr'},
+    {g:'Functional — VAT',t:'Disconnecting ZATCA disables Collect Sales Tax toggle',tp:'fn,cr'},
+  ]},
+  {id:'global',title:'Global / Cross-page',items:[
+    {g:'UI',t:'Sidebar navigation renders correctly with all page links',tp:'ui'},
+    {g:'UI',t:'Active page highlighted in sidebar',tp:'ui'},
+    {g:'UI',t:'General search bar accessible from all pages',tp:'ui'},
+    {g:'UI',t:'Full RTL layout correct in Arabic mode across all pages',tp:'ui,cr'},
+    {g:'UI',t:'No layout breakage at 1280px viewport',tp:'ui'},
+    {g:'UI',t:'No layout breakage at 1024px viewport',tp:'ui'},
+    {g:'Functional',t:'Search finds products by name',tp:'fn'},
+    {g:'Functional',t:'Search finds customers by name or phone number',tp:'fn'},
+    {g:'Functional',t:'Search finds orders by order number, customer name, or phone',tp:'fn,cr'},
+    {g:'Functional',t:'Language switch updates all UI labels, errors, and placeholders',tp:'fn,cr'},
+    {g:'Functional',t:'All error messages localized — no raw technical messages shown',tp:'fn,cr'},
+    {g:'Functional',t:'Session persists correctly after page refresh',tp:'fn'},
+    {g:'Functional',t:'Logout ends session and redirects to login',tp:'fn,cr'},
+  ]},
+];
+
+let state = {};
+
+function loadState(){
+  try{
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if(saved) state = JSON.parse(saved);
+  } catch(e){}
+  DATA.forEach(s => s.items.forEach((_,i) => {
+    const k = s.id+'_'+i;
+    if(state[k] === undefined) state[k] = false;
+  }));
+}
+
+function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const badge = document.getElementById('save-badge');
+    badge.classList.add('show');
+    clearTimeout(badge._t);
+    badge._t = setTimeout(() => badge.classList.remove('show'), 2000);
+  } catch(e){}
+}
+
+function tagClass(tp){ return tp.includes('cr')?'tag-cr':tp.includes('fn')?'tag-fn':'tag-ui'; }
+function tagLabel(tp){ return tp.includes('cr')?'Critical':tp.includes('fn')?'Functional':'UI'; }
+
+function buildList(){
+  const wrap = document.getElementById('checklist');
+  const filter = document.getElementById('filter-sel').value;
+  const openSecs = new Set([...document.querySelectorAll('.items.open')].map(el => el.id.replace('items-','')));
+  wrap.innerHTML = '';
+
+  DATA.forEach(sec => {
+    const allItems = sec.items;
+    const filtered = allItems.filter((it,i) => {
+      const k = sec.id+'_'+i;
+      if(filter==='ui') return it.tp.includes('ui')&&!it.tp.includes('fn');
+      if(filter==='fn') return it.tp.includes('fn');
+      if(filter==='cr') return it.tp.includes('cr');
+      if(filter==='unchecked') return !state[k];
+      return true;
+    });
+    if(!filtered.length) return;
+
+    const totalFiltered = filtered.length;
+    const doneFiltered = filtered.filter((_it,fi) => {
+      const origIdx = allItems.indexOf(filtered[fi]);
+      return state[sec.id+'_'+origIdx];
+    }).length;
+    const pct = totalFiltered ? Math.round(doneFiltered/totalFiltered*100) : 0;
+
+    let badgeCls = 'sec-badge';
+    if(doneFiltered===totalFiltered&&totalFiltered>0) badgeCls+=' done';
+    else if(pct>=50) badgeCls+=' warn';
+
+    const isOpen = openSecs.has(sec.id);
+    let grp=''; let rows='';
+    filtered.forEach(it => {
+      const origIdx = allItems.indexOf(it);
+      const key = sec.id+'_'+origIdx;
+      const chk = state[key];
+      if(it.g!==grp){ grp=it.g; rows+=`<div class="group-label">${grp}</div>`; }
+      rows+=`<div class="item" onclick="toggle('${key}',this)">
+        <input type="checkbox" ${chk?'checked':''} onclick="event.stopPropagation();toggle('${key}',this.closest('.item'))">
+        <span class="item-text${chk?' checked':''}">${it.t}<span class="tag ${tagClass(it.tp)}">${tagLabel(it.tp)}</span></span>
+      </div>`;
+    });
+
+    const div = document.createElement('div');
+    div.className = 'section';
+    div.innerHTML = `
+      <div class="section-header${isOpen?' open':''}" onclick="toggleSec('${sec.id}')">
+        <span class="sec-title">${sec.title}</span>
+        <div class="sec-prog"><div class="sec-prog-fill" style="width:${pct}%"></div></div>
+        <span class="${badgeCls}">${doneFiltered}/${totalFiltered}</span>
+        <span class="chevron${isOpen?' open':''}">&#9654;</span>
+      </div>
+      <div class="items${isOpen?' open':''}" id="items-${sec.id}">${rows}</div>`;
+    wrap.appendChild(div);
+  });
+
+  if(!wrap.children.length) wrap.innerHTML = '<div class="empty">No checks match the current filter.</div>';
+  updateStats();
+}
+
+function toggle(key, el){
+  state[key] = !state[key];
+  const cb = el.querySelector('input[type=checkbox]');
+  const txt = el.querySelector('.item-text');
+  if(cb) cb.checked = state[key];
+  if(txt) txt.classList.toggle('checked', state[key]);
+  saveState();
+  updateStats();
+  rebuildSectionBadge(key.split('_')[0]);
+}
+
+function rebuildSectionBadge(secId){
+  const sec = DATA.find(s=>s.id===secId);
+  if(!sec) return;
+  const filter = document.getElementById('filter-sel').value;
+  const filtered = sec.items.filter((it,i)=>{
+    const k = secId+'_'+i;
+    if(filter==='ui') return it.tp.includes('ui')&&!it.tp.includes('fn');
+    if(filter==='fn') return it.tp.includes('fn');
+    if(filter==='cr') return it.tp.includes('cr');
+    if(filter==='unchecked') return !state[k];
+    return true;
+  });
+  const total = filtered.length;
+  const done = filtered.filter(it=>{
+    const i = sec.items.indexOf(it);
+    return state[secId+'_'+i];
+  }).length;
+  const pct = total?Math.round(done/total*100):0;
+  const badge = document.querySelector(`#items-${secId}`)?.previousElementSibling?.querySelector('.sec-badge');
+  const bar = document.querySelector(`#items-${secId}`)?.previousElementSibling?.querySelector('.sec-prog-fill');
+  if(badge){
+    badge.textContent = done+'/'+total;
+    badge.className = 'sec-badge'+(done===total&&total>0?' done':pct>=50?' warn':'');
+  }
+  if(bar) bar.style.width = pct+'%';
+}
+
+function toggleSec(id){
+  const items = document.getElementById('items-'+id);
+  const hdr = items?.previousElementSibling;
+  const chev = hdr?.querySelector('.chevron');
+  if(!items) return;
+  const open = items.classList.toggle('open');
+  hdr?.classList.toggle('open', open);
+  if(chev) chev.classList.toggle('open', open);
+}
+
+function expandAll(){
+  document.querySelectorAll('.items').forEach(el=>el.classList.add('open'));
+  document.querySelectorAll('.section-header').forEach(el=>el.classList.add('open'));
+  document.querySelectorAll('.chevron').forEach(el=>el.classList.add('open'));
+}
+function collapseAll(){
+  document.querySelectorAll('.items').forEach(el=>el.classList.remove('open'));
+  document.querySelectorAll('.section-header').forEach(el=>el.classList.remove('open'));
+  document.querySelectorAll('.chevron').forEach(el=>el.classList.remove('open'));
+}
+function confirmReset(){
+  if(confirm('Reset all progress? This cannot be undone.')) resetAll();
+}
+function resetAll(){
+  Object.keys(state).forEach(k=>state[k]=false);
+  saveState();
+  buildList();
+}
+function applyFilter(){ buildList(); }
+
+function updateStats(){
+  const keys = Object.keys(state);
+  const total = keys.length;
+  const done = keys.filter(k=>state[k]).length;
+  const rem = total-done;
+  const pct = total?Math.round(done/total*100):0;
+  document.getElementById('s-total').textContent = total;
+  document.getElementById('s-pass').textContent = done;
+  document.getElementById('s-rem').textContent = rem;
+  document.getElementById('s-pct').textContent = pct+'%';
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('prog-label').textContent = done+' / '+total;
+}
+
+loadState();
+buildList();
+</script>
+</body>
+</html>
